@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sign in – Syti Lapky</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;box-sizing:border-box;background:#eaf6ff;color:#0f2f6b;font:17px/1.5 Arial,sans-serif;text-align:center}
+h1{margin:0;font-size:26px}
+p{margin:0;max-width:340px}
+a{color:#0f2f6b}
+#button{min-height:44px}
+small{max-width:340px}
+</style>
+</head>
+<body>
+<h1>Syti Lapky</h1>
+<p id="text">Sign in to save your game in the cloud.</p>
+<div id="button"></div>
+<small>Your progress is saved with Unity. We never see your password. <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></small>
+<script>
+// Client ID типу «Web application» з Google Cloud. Він не таємний. Client secret сюди не писати ніколи.
+const CLIENT_ID = '1044609804543-64uhan03afpbot3scrsg05m17kspdu5t.apps.googleusercontent.com';
+// Лише ці сторінки можуть отримати відповідь: на html-classic.itch.zone і html.itch.zone itch.io тримає ігри.
+const GAMES = ['https://html-classic.itch.zone', 'https://html.itch.zone', 'https://torugames.github.io'];
+
+const ask = new URLSearchParams(location.hash.slice(1));
+const origin = ask.get('origin'), state = ask.get('state');
+const known = GAMES.includes(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin || '');
+const say = text => { document.getElementById('text').textContent = text; };
+
+function start() {
+  if (!CLIENT_ID) return say('Sign-in is not ready yet. Please try again later.');
+  if (!window.opener || !known || !state) return say('Please open this page from the game: Settings, then Sign in.');
+  google.accounts.id.initialize({
+    client_id: CLIENT_ID,
+    auto_select: false,
+    callback: answer => {
+      window.opener.postMessage({ type: 'sytilapky-login', state: state, token: answer.credential }, origin);
+      say('Done! You can go back to the game.');
+      setTimeout(() => window.close(), 300);
+    }
+  });
+  google.accounts.id.renderButton(document.getElementById('button'), { theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with' });
+}
+</script>
+<script src="https://accounts.google.com/gsi/client" async onload="start()" onerror="say('Google did not load. Check your internet connection or ad blocker, then try again.')"></script>
+</body>
+</html>
